@@ -22,7 +22,11 @@ public class ServerArchivio {
             String richiesta = in.readLine();
             out.println("Richiesta: " + richiesta);
             out.println("...");
-            String[] estensioniAmmesse = {"txt", "md", "csv"};
+            String[][] TIPI = {
+            {"txt", "text/plain; charset=utf-8"},
+            {"md",  "text/markdown; charset=utf-8"},
+            {"csv", "text/csv; charset=utf-8"},
+        };
             String analisiRichiesta[] = richiesta.trim().split("\\s+");
             boolean found = false;
             int counter = 0;
@@ -36,20 +40,19 @@ public class ServerArchivio {
                     } else {
                         out.println("comando corretto...");
                         do {
-                            if (counter >= estensioniAmmesse.length) {
+                            if (counter >= TIPI.length) {
                                 out.println("ERR NOTFOUND");
                                 break;
                             }
                             File cartella = new File("documenti");
-                            File file = new File(cartella, nomeFile + "." + estensioniAmmesse[counter]);
-
+                            File file = new File(cartella, nomeFile + "." + TIPI[counter][0]);
                             System.out.println(file.getAbsolutePath());
                             boolean presente = file.isFile();
                             if (presente) {
                                 try (BufferedReader lettoreFile = new BufferedReader(
                                         new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
                                     out.println("OK FILE");
-                                    out.println("TYPE " + estensioniAmmesse[counter]);
+                                    out.println("Content-Type: " + TIPI[counter][1]);
                                     out.println();
                                     String riga;
                                     while ((riga = lettoreFile.readLine()) != null) {
