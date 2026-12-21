@@ -22,34 +22,47 @@ public class ServerArchivio {
             String richiesta = in.readLine();
             out.println("Richiesta: " + richiesta);
             out.println("...");
-            String analisiRichiesta[] = richiesta.trim().split("[ .]+");
-            if (analisiRichiesta.length > 3 || analisiRichiesta.length < 3) {
+            String[] estensioniAmmesse = {"txt", "md", "csv"};
+            String analisiRichiesta[] = richiesta.trim().split("\\s+");
+            boolean found = false;
+            int counter = 0;
+            if (analisiRichiesta.length != 2) {
                 out.println("ERR SYNTAX");
             } else {
                 if (analisiRichiesta[0].equals("LEGGI")) {
-                    out.println("comando corretto...");
-                    String nomeFile = analisiRichiesta[1] + ".txt";
-                    File cartella = new File("documenti");
-                    File file = new File(cartella, nomeFile);
-
-                    System.out.println(file.getAbsolutePath());
-                    boolean presente = file.isFile();
-
-                    if (presente) {
-                        try (BufferedReader lettoreFile = new BufferedReader(
-                        new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
-                        out.println("OK FILE");
-                        out.println();
-
-                        String riga;
-                        while ((riga = lettoreFile.readLine()) != null) {
-                            out.println(riga);
+                    String nomeFile = analisiRichiesta[1];
+                    if (nomeFile.contains(".") || nomeFile.contains("/") || nomeFile.contains("\\")) {
+                        out.println("ERR SYNTAX");
+                    } else {
+                        out.println("comando corretto...");
+                        do {
+                            if (counter >= estensioniAmmesse.length) {
+                                out.println("ERR NOTFOUND");
+                                break;
                             }
-                        } catch (IOException e) {
-                            e.printStackTrace();
-                        }
-                        } else {
-                        out.println("ERR NOTFOUND");
+                            File cartella = new File("documenti");
+                            File file = new File(cartella, nomeFile + "." + estensioniAmmesse[counter]);
+
+                            System.out.println(file.getAbsolutePath());
+                            boolean presente = file.isFile();
+                            if (presente) {
+                                try (BufferedReader lettoreFile = new BufferedReader(
+                                        new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+                                    out.println("OK FILE");
+                                    out.println("TYPE " + estensioniAmmesse[counter]);
+                                    out.println();
+                                    String riga;
+                                    while ((riga = lettoreFile.readLine()) != null) {
+                                        out.println(riga);
+                                    }
+                                    break;
+                                } catch (IOException e) {
+                                    e.printStackTrace();
+                                }
+                            } else {
+                                counter++;
+                            }
+                        } while (!found);
                     }
                 } else {
                     out.println("ERR UNKNOWNCMD");
