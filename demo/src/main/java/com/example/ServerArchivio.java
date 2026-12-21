@@ -9,6 +9,7 @@ import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 public class ServerArchivio {
     public static void main(String[] args) {
@@ -51,13 +52,14 @@ public class ServerArchivio {
                             if (presente) {
                                 try (BufferedReader lettoreFile = new BufferedReader(
                                         new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+                                    byte[] dati = Files.readAllBytes(file.toPath());
+                                    String contenuto = new String(dati, StandardCharsets.UTF_8);
                                     out.println("OK FILE");
                                     out.println("Content-Type: " + TIPI[counter][1]);
+                                    out.println("Content-Length: " + dati.length);
                                     out.println();
-                                    String riga;
-                                    while ((riga = lettoreFile.readLine()) != null) {
-                                        out.println(riga);
-                                    }
+                                    out.print(contenuto);
+                                    out.flush();
                                     break;
                                 } catch (IOException e) {
                                     e.printStackTrace();
