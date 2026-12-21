@@ -2,7 +2,6 @@ package com.example;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
@@ -20,29 +19,53 @@ public class ServerArchivio {
             System.out.println("Client connesso al Server locale");
             BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()));
             PrintWriter out = new PrintWriter(s.getOutputStream(), true);
+
             String richiesta = in.readLine();
-            out.println("Richiesta: " + richiesta);
-            out.println("...");
+            System.out.println("Richiesta: " + richiesta);
+
             String[][] TIPI = {
-            {"txt", "text/plain; charset=utf-8"},
-            {"md",  "text/markdown; charset=utf-8"},
-            {"csv", "text/csv; charset=utf-8"},
-        };
+                {"txt", "text/plain; charset=utf-8"},
+                {"md",  "text/markdown; charset=utf-8"},
+                {"csv", "text/csv; charset=utf-8"},
+            };
+
             String analisiRichiesta[] = richiesta.trim().split("\\s+");
             boolean found = false;
             int counter = 0;
+
             if (analisiRichiesta.length != 2) {
-                out.println("ERR SYNTAX");
+                String messaggio = "Richiesta non valida.";
+                byte[] dati = messaggio.getBytes(StandardCharsets.UTF_8);
+                out.println("400 Bad Request");
+                out.println("Content-Type: " + TIPI[0][1]);
+                out.println("Content-Length: " + dati.length);
+                out.println();
+                out.print(messaggio);
+                out.flush();
             } else {
                 if (analisiRichiesta[0].equals("LEGGI")) {
                     String nomeFile = analisiRichiesta[1];
                     if (nomeFile.contains(".") || nomeFile.contains("/") || nomeFile.contains("\\")) {
-                        out.println("ERR SYNTAX");
+                        String messaggio = "Nome file non valido.";
+                        byte[] dati = messaggio.getBytes(StandardCharsets.UTF_8);
+                        out.println("400 Bad Request");
+                        out.println("Content-Type: " + TIPI[0][1]);
+                        out.println("Content-Length: " + dati.length);
+                        out.println();
+                        out.print(messaggio);
+                        out.flush();
                     } else {
-                        out.println("comando corretto...");
+                        System.out.println("comando corretto...");
                         do {
                             if (counter >= TIPI.length) {
-                                out.println("ERR NOTFOUND");
+                                String messaggio = "Il file \"" + nomeFile + "\" non esiste.";
+                                byte[] dati = messaggio.getBytes(StandardCharsets.UTF_8);
+                                out.println("404 Not Found");
+                                out.println("Content-Type: " + TIPI[0][1]);
+                                out.println("Content-Length: " + dati.length);
+                                out.println();
+                                out.print(messaggio);
+                                out.flush();
                                 break;
                             }
                             File cartella = new File("documenti");
@@ -50,11 +73,10 @@ public class ServerArchivio {
                             System.out.println(file.getAbsolutePath());
                             boolean presente = file.isFile();
                             if (presente) {
-                                try (BufferedReader lettoreFile = new BufferedReader(
-                                        new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+                                try {
                                     byte[] dati = Files.readAllBytes(file.toPath());
                                     String contenuto = new String(dati, StandardCharsets.UTF_8);
-                                    out.println("OK FILE");
+                                    out.println("200 OK");
                                     out.println("Content-Type: " + TIPI[counter][1]);
                                     out.println("Content-Length: " + dati.length);
                                     out.println();
@@ -63,6 +85,15 @@ public class ServerArchivio {
                                     break;
                                 } catch (IOException e) {
                                     e.printStackTrace();
+                                    String messaggio = "Errore nella lettura del file.";
+                                    byte[] dati = messaggio.getBytes(StandardCharsets.UTF_8);
+                                    out.println("500 Internal Server Error");
+                                    out.println("Content-Type: " + TIPI[0][1]);
+                                    out.println("Content-Length: " + dati.length);
+                                    out.println();
+                                    out.print(messaggio);
+                                    out.flush();
+                                    break;
                                 }
                             } else {
                                 counter++;
@@ -70,10 +101,19 @@ public class ServerArchivio {
                         } while (!found);
                     }
                 } else {
-                    out.println("ERR UNKNOWNCMD");
+                    String messaggio = "Comando non supportato.";
+                    byte[] dati = messaggio.getBytes(StandardCharsets.UTF_8);
+                    out.println("501 Not Implemented");
+                    out.println("Content-Type: " + TIPI[0][1]);
+                    out.println("Content-Length: " + dati.length);
+                    out.println();
+                    out.print(messaggio);
+                    out.flush();
                 }
             }
 
+            s.close();
+            ss.close();
         } catch (IOException e) {
             e.printStackTrace();
         }
